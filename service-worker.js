@@ -1,10 +1,12 @@
-const CACHE_NAME = 'morning-quest-v2';
+const CACHE_NAME = 'morning-quest-v3-cloud';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './icons/icon-192.png',
-  './icons/icon-512.png'
+  './icons/icon-512.png',
+  './supabase.min.js',
+  './cloud-sync.js',
 ];
 
 self.addEventListener('install', event => {
@@ -22,8 +24,8 @@ self.addEventListener('activate', event => {
 });
 
 self.addEventListener('fetch', event => {
-  if (event.request.method !== 'GET') return;
+  if (event.request.method !== 'GET' || new URL(event.request.url).origin !== self.location.origin) return;
   event.respondWith(
-    caches.match(event.request).then(cached => cached || fetch(event.request).catch(() => caches.match('./index.html')))
+    caches.match(event.request).then(cached => cached || fetch(event.request).catch(() => event.request.mode === 'navigate' ? caches.match('./index.html') : Response.error()))
   );
 });

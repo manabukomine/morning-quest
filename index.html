@@ -1254,6 +1254,8 @@ function triggerImport() {
 function importData(event) {
   var file=event.target.files&&event.target.files[0];
   if(!file) return;
+  if(localStorage.getItem('mqCloudConfig_v1') && !confirm('復元した記録はクラウドへ同期され、家族の他の端末にも反映されます。現在の記録をバックアップしてありますか？')) { event.target.value=''; return; }
+  localStorage.setItem('mqBeforeRestore', JSON.stringify({app:'morning-quest', exportedAt:new Date().toISOString(), state:state}));
   var reader=new FileReader();
   reader.onload=function(){
     try {
@@ -1296,7 +1298,8 @@ function importData(event) {
 }
 
 function confirmResetAll() {
-  if(!confirm('累計ポイント・連続日数・今日の進捗・大きな目標の貯金をすべて消します。よろしいですか？')) return;
+  if(!confirm('累計ポイント・連続日数・今日の進捗・大きな目標の貯金をすべて消します。クラウド同期中は家族の他の端末にも反映されます。よろしいですか？')) return;
+  localStorage.setItem('mqBeforeReset', JSON.stringify({app:'morning-quest', exportedAt:new Date().toISOString(), state:state}));
   localStorage.removeItem(STORAGE_KEY);
   localStorage.removeItem('mqState');
   localStorage.removeItem(BACKUP_META_KEY);
@@ -1575,6 +1578,9 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   });
 }
 </script>
+
+<script src="./supabase.min.js"></script>
+<script src="./cloud-sync.js"></script>
 
 </body>
 </html>
