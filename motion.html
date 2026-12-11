@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>モーションキャプチャ（作業ページ）</title>
+<style>
+  :root { --sky: #7dd3fc; --sun: #fde047; --green: #86efac; --pink: #f9a8d4; --purple: #c4b5fd; --ink: #1e293b; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; font-family: -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif;
+    color: var(--ink); background: linear-gradient(180deg, var(--sky), var(--purple));
+    display: flex; flex-direction: column; align-items: center; padding: 16px;
+  }
+  h1 { font-size: 1.2rem; margin: 8px 0 12px; }
+  .stage {
+    position: relative; width: 100%; max-width: 480px; aspect-ratio: 3 / 4;
+    background: #0f172a; border-radius: 16px; overflow: hidden;
+  }
+  video, canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  video { object-fit: cover; transform: scaleX(-1); }
+  canvas { pointer-events: none; }
+  .controls { margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  button {
+    font: inherit; padding: 10px 18px; border: none; border-radius: 999px;
+    background: var(--sun); color: var(--ink); font-weight: 700; cursor: pointer;
+  }
+  button:disabled { opacity: 0.5; cursor: default; }
+  .status { margin-top: 10px; font-size: 0.9rem; min-height: 1.2em; }
+  .placeholder {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    color: #cbd5e1; font-size: 0.95rem; text-align: center; padding: 16px;
+  }
+  a { color: #fff; margin-top: 16px; font-size: 0.85rem; }
+</style>
+</head>
+<body>
+  <h1>🕺 モーションキャプチャ（作業ページ）</h1>
+
+  <div class="stage">
+    <video id="cam" playsinline muted autoplay></video>
+    <canvas id="overlay"></canvas>
+    <div id="placeholder" class="placeholder">「カメラを開始」を押すと<br>映像がここに表示されます</div>
+  </div>
+
+  <div class="controls">
+    <button id="startBtn" type="button">カメラを開始</button>
+    <button id="stopBtn" type="button" disabled>停止</button>
+  </div>
+  <div id="status" class="status" role="status" aria-live="polite"></div>
+
+  <a href="index.html">← 朝クエストに戻る</a>
+
+<script>
+  // TODO: 姿勢推定（MediaPipe Pose Landmarker など）と、キャラクターへの反映を追加する
+  var video = document.getElementById('cam');
+  var canvas = document.getElementById('overlay');
+  var placeholder = document.getElementById('placeholder');
+  var statusEl = document.getElementById('status');
+  var startBtn = document.getElementById('startBtn');
+  var stopBtn = document.getElementById('stopBtn');
+  var stream = null;
+
+  function setStatus(msg) { statusEl.textContent = msg; }
+
+  function syncCanvasSize() {
+    canvas.width = canvas.clientWidth;
+    canvas.height = canvas.clientHeight;
+  }
+
+  function startCamera() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      setStatus('このブラウザではカメラを使えません（HTTPS でアクセスしてください）');
+      return;
+    }
+    startBtn.disabled = true;
+    setStatus('カメラを準備しています…');
+    navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
+      audio: false
+    }).then(function (s) {
+      stream = s;
+      video.srcObject = s;
+      return video.play();
+    }).then(function () {
+      placeholder.style.display = 'none';
+      syncCanvasSize();
+      stopBtn.disabled = false;
+      setStatus('カメラ動作中');
+    }).catch(function (err) {
+      startBtn.disabled = false;
+      setStatus('カメラを開始できませんでした：' + (err && err.name ? err.name : err));
+    });
+  }
+
+  function stopCamera() {
+    if (stream) {
+      stream.getTracks().forEach(function (t) { t.stop(); });
+      stream = null;
+    }
+    video.srcObject = null;
+    placeholder.style.display = '';
+    startBtn.disabled = false;
+    stopBtn.disabled = true;
+    setStatus('停止しました');
+  }
+
+  startBtn.addEventListener('click', startCamera);
+  stopBtn.addEventListener('click', stopCamera);
+  window.addEventListener('resize', syncCanvasSize);
+</script>
+</body>
+</html>
